@@ -1,0 +1,11 @@
+{
+ "run": "lizard_resnet18_nolinks",
+ "split": 2,
+ "file": "model.pt",
+ "bytes": 63645160,
+ "md5": "023f93bb2fb4cec4cd73fd9df55c9198",
+ "sha256": "77a921e10d2f00d3010334536eeabf70152a6b9869fdc74ea0c900ec89e68d39",
+ "drive_id": "1mtVhKX5Sf5Zd3hSsDKlQUpGc2WqCYVw7",
+ "url": "https://drive.google.com/file/d/1mtVhKX5Sf5Zd3hSsDKlQUpGc2WqCYVw7/view",
+ "download": "https://drive.usercontent.google.com/download?id=1mtVhKX5Sf5Zd3hSsDKlQUpGc2WqCYVw7&export=download&confirm=t"
+}

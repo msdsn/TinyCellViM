@@ -1,0 +1,22 @@
+{
+ "seed": 0,
+ "dataset": "deepliif",
+ "splits": {
+  "1": [
+   "deepliif_train",
+   "deepliif_val",
+   "deepliif_test"
+  ]
+ },
+ "aug": "cellvit",
+ "bs": 8,
+ "schedule": "exp",
+ "gamma": 0.85,
+ "epochs": 80,
+ "model": {
+  "encoder": "tinyvim_s",
+  "links": "seg",
+  "num_types": 3,
+  "tile": 512
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "seed": 0,
+ "model": {
+  "encoder": "convnextv2_pico",
+  "links": "none"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "seed": 0,
+ "model": {
+  "encoder": "tinyvim_s",
+  "links": "seg",
+  "link_drop": ["nc2np", "nc2hv"]
+ }
+}

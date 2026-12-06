@@ -1,0 +1,32 @@
+{
+ "seed": 0,
+ "dataset": "lizard",
+ "splits": {
+  "1": [
+   [
+    "lizard_2"
+   ],
+   "lizard_3",
+   "lizard_1"
+  ],
+  "2": [
+   [
+    "lizard_3"
+   ],
+   "lizard_1",
+   "lizard_2"
+  ],
+  "3": [
+   [
+    "lizard_1"
+   ],
+   "lizard_2",
+   "lizard_3"
+  ]
+ },
+ "model": {
+  "encoder": "resnet18",
+  "links": "full",
+  "num_types": 7
+ }
+}

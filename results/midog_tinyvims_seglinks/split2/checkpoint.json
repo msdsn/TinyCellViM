@@ -1,0 +1,11 @@
+{
+ "run": "midog_tinyvims_seglinks",
+ "split": 2,
+ "file": "model.pt",
+ "bytes": 37841985,
+ "md5": "909fbecdf2da87f4b0988150cfffaf13",
+ "sha256": "6ddc8165ecf43e657ba3c9dc8127a2eb0f7bdad91e3d04ae40c1831c47c0646f",
+ "drive_id": "1OGJAsrJtLPnMdeRD-1otk9nYqXu8ULxC",
+ "url": "https://drive.google.com/file/d/1OGJAsrJtLPnMdeRD-1otk9nYqXu8ULxC/view",
+ "download": "https://drive.usercontent.google.com/download?id=1OGJAsrJtLPnMdeRD-1otk9nYqXu8ULxC&export=download&confirm=t"
+}

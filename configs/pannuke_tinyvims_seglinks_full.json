@@ -1,0 +1,23 @@
+{
+ "seed": 0,
+ "init": "weights/pannuke_tinyvims_seglinks_split1.pt",
+ "epochs": 30,
+ "lr": 0.0001,
+ "splits": {
+  "1": [
+   "fold_all",
+   1,
+   2
+  ]
+ },
+ "post": [
+  0.4,
+  0.5,
+  20
+ ],
+ "dump_maps": false,
+ "model": {
+  "encoder": "tinyvim_s",
+  "links": "seg"
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "run": "deepliif_tinyvims_seglinks",
+ "split": 1,
+ "file": "model.pt",
+ "bytes": 37907950,
+ "md5": "2d6abb67f27dd5d2e03df0ce35f0a652",
+ "sha256": "e80cb7fdcb7b1e02fce40ad353bab15649d1ce892a1480e0fe6759fa8b2997f6",
+ "drive_id": "1ezj1_j_kFwcePAmM5DX5sYF7l-3ccCf1",
+ "url": "https://drive.google.com/file/d/1ezj1_j_kFwcePAmM5DX5sYF7l-3ccCf1/view",
+ "download": "https://drive.usercontent.google.com/download?id=1ezj1_j_kFwcePAmM5DX5sYF7l-3ccCf1&export=download&confirm=t"
+}

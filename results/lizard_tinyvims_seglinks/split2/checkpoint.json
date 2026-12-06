@@ -1,0 +1,11 @@
+{
+ "run": "lizard_tinyvims_seglinks",
+ "split": 2,
+ "file": "model.pt",
+ "bytes": 37906560,
+ "md5": "ad1a48ca7596ec21431d378ea2ad9999",
+ "sha256": "501f5e3748e73279d7ec444f3117f2ed3de88fcd3890e06f53d1ae02f2bb71b1",
+ "drive_id": "1R6-xpqEsU7X0q3hW9TA6gKXsmWqyWd_N",
+ "url": "https://drive.google.com/file/d/1R6-xpqEsU7X0q3hW9TA6gKXsmWqyWd_N/view",
+ "download": "https://drive.usercontent.google.com/download?id=1R6-xpqEsU7X0q3hW9TA6gKXsmWqyWd_N&export=download&confirm=t"
+}

@@ -1,0 +1,11 @@
+{
+ "run": "pannuke_resnet18_fulllinks",
+ "split": 3,
+ "file": "model.pt",
+ "bytes": 63919535,
+ "md5": "facc4d5706aae953495c417c630fcfe0",
+ "sha256": "ac16597585ecbcdf01ba966bb196f549d65b87a083eb46d72b7d813363b63c61",
+ "drive_id": "1o0PFpJotvgL7b05GsvHjZcUo4JQrjKTs",
+ "url": "https://drive.google.com/file/d/1o0PFpJotvgL7b05GsvHjZcUo4JQrjKTs/view",
+ "download": "https://drive.usercontent.google.com/download?id=1o0PFpJotvgL7b05GsvHjZcUo4JQrjKTs&export=download&confirm=t"
+}

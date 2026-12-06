@@ -1,0 +1,11 @@
+{
+ "run": "lizard_convnextv2pico_nolinks",
+ "split": 1,
+ "file": "model.pt",
+ "bytes": 53129242,
+ "md5": "20c704127be110158a25874970aab3da",
+ "sha256": "1a233f21691a521597ff9cfa484de6f5b67c8948032a0e7e3db195a680d1175c",
+ "drive_id": "1fZ_qIKCWNeHSJF6SfsbPULTVn7h7s_zd",
+ "url": "https://drive.google.com/file/d/1fZ_qIKCWNeHSJF6SfsbPULTVn7h7s_zd/view",
+ "download": "https://drive.usercontent.google.com/download?id=1fZ_qIKCWNeHSJF6SfsbPULTVn7h7s_zd&export=download&confirm=t"
+}

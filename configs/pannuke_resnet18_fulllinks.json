@@ -1,0 +1,7 @@
+{
+ "seed": 0,
+ "model": {
+  "encoder": "resnet18",
+  "links": "full"
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "seed": 0,
+ "model": {
+  "encoder": "tinyvim_s",
+  "links": "full"
+ }
+}

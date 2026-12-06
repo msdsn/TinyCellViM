@@ -1,0 +1,9 @@
+{
+ "run": "pannuke_tinyvims_seglinks_full",
+ "split": 1,
+ "file": "model.pt",
+ "bytes": 37898136,
+ "md5": "850839f932e5b42cf2305c095247beb1",
+ "sha256": "d8511f76415349fbe281a9fe7626cac2783175ee14af7d90d65ac7b1cfc8a0f6",
+ "note": "trained on all three PanNuke folds (7,901 images), started from the split-1 model; its val and test scores are on training data"
+}

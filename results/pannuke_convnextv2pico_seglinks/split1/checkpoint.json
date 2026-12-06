@@ -1,0 +1,11 @@
+{
+ "run": "pannuke_convnextv2pico_seglinks",
+ "split": 1,
+ "file": "model.pt",
+ "bytes": 53314072,
+ "md5": "e5950aee6151d8f0549e4d605e150d57",
+ "sha256": "f0b6695fbff7f1c142ebcdbb384ce9ca11884981152ccd0a37b246e1c89e5394",
+ "drive_id": "14XHIwUO8VW0QkMsfm1uWDNWJuReMNUly",
+ "url": "https://drive.google.com/file/d/14XHIwUO8VW0QkMsfm1uWDNWJuReMNUly/view",
+ "download": "https://drive.usercontent.google.com/download?id=14XHIwUO8VW0QkMsfm1uWDNWJuReMNUly&export=download&confirm=t"
+}

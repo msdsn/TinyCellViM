@@ -1,0 +1,72 @@
+{
+ "seed": 0,
+ "dataset": "midog",
+ "epochs": 30,
+ "iters_per_epoch": 1000,
+ "sampling": "points",
+ "infer_stride": 192,
+ "dump_maps": false,
+ "disk": 21,
+ "post": [
+  0.5,
+  0.4,
+  10
+ ],
+ "splits": {
+  "1": [
+   [
+    "midog_cv1",
+    "midog_cv2",
+    "midog_cv3",
+    "midog_cv4"
+   ],
+   "midog_cv0",
+   "midog_test"
+  ],
+  "2": [
+   [
+    "midog_cv0",
+    "midog_cv2",
+    "midog_cv3",
+    "midog_cv4"
+   ],
+   "midog_cv1",
+   "midog_test"
+  ],
+  "3": [
+   [
+    "midog_cv0",
+    "midog_cv1",
+    "midog_cv3",
+    "midog_cv4"
+   ],
+   "midog_cv2",
+   "midog_test"
+  ],
+  "4": [
+   [
+    "midog_cv0",
+    "midog_cv1",
+    "midog_cv2",
+    "midog_cv4"
+   ],
+   "midog_cv3",
+   "midog_test"
+  ],
+  "5": [
+   [
+    "midog_cv0",
+    "midog_cv1",
+    "midog_cv2",
+    "midog_cv3"
+   ],
+   "midog_cv4",
+   "midog_test"
+  ]
+ },
+ "model": {
+  "encoder": "tinyvim_s",
+  "links": "seg",
+  "num_types": 3
+ }
+}

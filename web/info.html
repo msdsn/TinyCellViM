@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebGPU on this device</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 20px; color: #1d1d1f; background: #fff; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #f4f4f6; padding: 12px; border-radius: 6px; }
+</style>
+<h1>WebGPU on this device</h1>
+<p>What the browser offers: the GPU, the WebGPU adapter, its features and the limits the engine needs
+(768 invocations per workgroup, 32768 bytes of workgroup memory). Query: <code>name</code> (a label for the device).</p>
+<pre id="log">Checking…</pre>
+<script type="module">
+const NAME = (new URLSearchParams(location.search).get('name') || 'device').replace(/[^a-z0-9]+/gi, '-');
+const out = { name: NAME, browser: navigator.userAgent, secureContext: isSecureContext, hasNavigatorGpu: 'gpu' in navigator };
+try {
+  const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+  const e = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  out.webgl = gl ? { vendor: gl.getParameter(e ? e.UNMASKED_VENDOR_WEBGL : gl.VENDOR), renderer: gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) } : null;
+} catch (err) { out.webgl = String(err); }
+out.adapters = {};
+if (navigator.gpu) {
+  for (const [key, opt] of [['high-performance', { powerPreference: 'high-performance' }], ['default', {}], ['fallback', { forceFallbackAdapter: true }]]) {
+    try {
+      const a = await navigator.gpu.requestAdapter(opt);
+      if (!a) { out.adapters[key] = null; continue; }
+      const i = a.info || {};
+      out.adapters[key] = { vendor: i.vendor, architecture: i.architecture, device: i.device, description: i.description, fallback: i.isFallbackAdapter ?? a.isFallbackAdapter,
+        subgroupMinSize: i.subgroupMinSize, subgroupMaxSize: i.subgroupMaxSize, shaderF16: a.features.has('shader-f16'), subgroups: a.features.has('subgroups'),
+        invocations: a.limits.maxComputeInvocationsPerWorkgroup, workgroupSizeX: a.limits.maxComputeWorkgroupSizeX, workgroupMemory: a.limits.maxComputeWorkgroupStorageSize,
+        maxBufferSize: a.limits.maxBufferSize, maxStorageBufferBindingSize: a.limits.maxStorageBufferBindingSize };
+    } catch (err) { out.adapters[key] = 'error: ' + err; }
+  }
+}
+const a = out.adapters['high-performance'];
+out.verdict = !navigator.gpu ? 'this browser has no WebGPU (navigator.gpu is missing)' : !a ? 'WebGPU is present but gives no adapter for this GPU'
+  : typeof a === 'string' ? a : a.invocations >= 768 && a.workgroupSizeX >= 768 && a.workgroupMemory >= 32768 ? 'the engine can run here' : 'the adapter is below the limits the engine needs';
+document.getElementById('log').textContent = JSON.stringify(out, null, 1);
+await fetch(`/out/info_${NAME}.json`, { method: 'POST', body: JSON.stringify(out) }).catch(() => {});
+</script>

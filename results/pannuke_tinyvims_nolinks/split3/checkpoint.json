@@ -1,0 +1,11 @@
+{
+ "run": "pannuke_tinyvims_nolinks",
+ "split": 3,
+ "file": "model.pt",
+ "bytes": 37722160,
+ "md5": "5000d08c439d84da1617bf777c309177",
+ "sha256": "519f56891f51efa6f8d56a32bd84a6f453b4de41f3a3160ba4b395df15452f8c",
+ "drive_id": "1qVdwmMNIVF_BSOWddULIy4-s--O-fmjT",
+ "url": "https://drive.google.com/file/d/1qVdwmMNIVF_BSOWddULIy4-s--O-fmjT/view",
+ "download": "https://drive.usercontent.google.com/download?id=1qVdwmMNIVF_BSOWddULIy4-s--O-fmjT&export=download&confirm=t"
+}

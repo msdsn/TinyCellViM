@@ -1,0 +1,10 @@
+imagecodecs
+numpy
+opencv-python
+openslide-python
+pillow
+scikit-image
+scipy
+tifffile
+torch
+torchvision

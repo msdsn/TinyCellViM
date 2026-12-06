@@ -1,0 +1,134 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyCellViM WebGPU benchmark</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; max-width: 760px; color: #1d1d1f; background: #fff; }
+  pre { white-space: pre-wrap; background: #f4f4f6; padding: 12px; border-radius: 6px; }
+</style>
+<h1>TinyCellViM (seg links) on WebGPU</h1>
+<p>Query: <code>f16=1|0</code> (use the shader-f16 feature when the device has it), <code>half=1|0</code> (without
+shader-f16, keep 16-bit storage as packed halves; <code>f16=0&amp;half=0</code> gives f32 storage),
+<code>parity=1|0</code> (writes the maps of every tile to the server's out folder; <code>n</code> tiles, in batches of
+<code>pbs</code>, default 16), <code>name</code> (a label for the device, kept in the result and in its file name),
+<code>bs=1,8,16,32</code> (batch sizes timed), <code>reps</code> (timed batches per size, default 30),
+<code>warm</code> (untimed batches before them, default 5), <code>rb=0</code> (skip the second timing, with upload and
+readback of the maps: half the time on a slow device).
+The log line gives the storage in use: <code>act f16</code>, <code>h16</code> (packed halves) or <code>f32</code>.</p>
+<pre id="log">Running…</pre>
+<script type="module">
+import { initGPU, fetchBin, fetchJSON, createTCVHover } from './tcv_engine.min.js';
+
+const Q = new URLSearchParams(location.search);
+const F16 = Q.get('f16') !== '0', HALF = Q.get('half') !== '0', PARITY = Q.get('parity') === '1', REPS = +(Q.get('reps') || 30);
+const SIZES = (Q.get('bs') || '1,8,16,32').split(',').filter(Boolean).map(Number);
+const NPAR = +(Q.get('n') || 0), PBS = Math.max(1, +(Q.get('pbs') || 16)), WARM = Math.max(0, +(Q.get('warm') ?? 5)), RB = Q.get('rb') !== '0';
+const NAME = (Q.get('name') || '').replace(/[^a-z0-9]+/gi, '-');
+const N = 256 * 256, OC = 12;
+const lines = [];
+const log = (s) => { lines.push(s); document.getElementById('log').textContent = lines.join('\n'); console.log(s); };
+const pct = (a, p) => { const s = [...a].sort((x, y) => x - y), i = p * (s.length - 1), lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); };
+const r3 = (x) => Math.round(x * 1000) / 1000;
+const progress = (stage, o) => fetch(`/out/progress_${NAME || 'device'}.json`, { method: 'POST', body: JSON.stringify({ stage, ...o }) }).catch(() => {});
+
+async function getGPU() {
+  for (let k = 0; ; k++) {
+    try { return await initGPU({ f16: F16, half: HALF }); } catch (e) {
+      if (k >= 4 || !/not available/.test(String(e))) throw e;
+      log('no WebGPU adapter yet, asking again');
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+}
+const groups = [SIZES.filter((b) => b <= 8), ...SIZES.filter((b) => b > 8).map((b) => [b])].filter((g) => g.length);
+if (!groups.length) groups.push([]);
+const st = (a, B) => ({ ms_per_batch: r3(pct(a, 0.5)), ms_per_tile: r3(pct(a, 0.5) / B), p10: r3(pct(a, 0.1) / B), p90: r3(pct(a, 0.9) / B),
+  tiles_per_s: Math.round(1000 * B / pct(a, 0.5)) });
+
+let result;
+try {
+  let gpu = await getGPU();
+  log(`${gpu.name}: loading the weights and the tiles`);
+  const L = gpu.device.limits;
+  const dev = { name: NAME, device: gpu.name, f16: gpu.f16, half: gpu.half, subgroups: gpu.subgroups,
+    limits: { invocations: L.maxComputeInvocationsPerWorkgroup, workgroupMemory: L.maxComputeWorkgroupStorageSize }, browser: navigator.userAgent };
+  await progress('device', dev);
+  const [manifest, blob, tiles] = await Promise.all([fetchJSON('assets/tcv.json'), fetchBin('assets/tcv.f32'), fetchBin('assets/tiles.u8', Uint8Array)]);
+  const T = tiles.length / (N * 3);
+
+  for (let gi = 0; gi < groups.length; gi++) {
+    const group = groups[gi];
+    try {
+      if (gi > 0) { gpu.device.destroy(); gpu = await getGPU(); }
+      const t0 = performance.now();
+      const m = await createTCVHover(gpu, { batch: Math.max(...group, gi === 0 && PARITY ? PBS : 1, 1), manifest, blob });
+      const create_ms = performance.now() - t0;
+      if (gi === 0) {
+        log(`${gpu.name}, f16 ${gpu.f16}, act ${m.precision.act}, ${T} tiles, model created in ${create_ms.toFixed(0)} ms`);
+        result = { pass: true, ...dev, act: m.precision.act, create_ms: r3(create_ms), timing: {} };
+        await progress('model', result);
+      }
+
+      if (gi === 0 && PARITY) {
+        const BS = PBS, TP = NPAR || T;
+        for (let t = 0; t < TP; t += BS) {
+          const B = Math.min(BS, TP - t);
+          const r = await m.run(tiles, B, { t0: t });
+          const out = new Uint8Array(B * (N * 12 + N));
+          for (let b = 0; b < B; b++) {
+            const base = b * (N * 13), npd = new Float32Array(N), hv = new Float32Array(2 * N), ty = new Uint8Array(N);
+            for (let p = 0; p < N; p++) {
+              const o = (b * N + p) * OC;
+              npd[p] = r[o + 1] - r[o];
+              hv[p] = r[o + 2]; hv[N + p] = r[o + 3];
+              let best = 0, bv = r[o + 4];
+              for (let k = 1; k < m.numTypes; k++) if (r[o + 4 + k] > bv) { bv = r[o + 4 + k]; best = k; }
+              ty[p] = best;
+            }
+            out.set(new Uint8Array(npd.buffer), base);
+            out.set(new Uint8Array(hv.buffer), base + N * 4);
+            out.set(ty, base + N * 12);
+          }
+          await fetch(`/out/maps_${t}.bin`, { method: 'POST', body: out });
+        }
+        log(`parity maps of ${TP} tiles written`);
+        result.parity_tiles = TP;
+        await progress('parity', result);
+      }
+
+      for (const B of group) {
+        const nb = Math.floor(T / B);
+        for (let w = 0; w < WARM; w++) await m.run(tiles, B, { t0: (w % nb) * B, copy: false });
+        const fwd = [], e2e = [];
+        for (let i = 0; i < REPS; i++) {
+          const t = (i % nb) * B;
+          let s = performance.now();
+          await m.forward(tiles, B, { t0: t });
+          fwd.push(performance.now() - s);
+          if (!RB) continue;
+          s = performance.now();
+          await m.run(tiles, B, { t0: t, copy: false });
+          e2e.push(performance.now() - s);
+        }
+        result.timing[B] = { forward: st(fwd, B), with_readback: RB ? st(e2e, B) : null, reps: REPS, warm: WARM };
+        log(`batch ${B}: forward ${result.timing[B].forward.ms_per_tile} ms/tile (${result.timing[B].forward.tiles_per_s} tiles/s), ` +
+            (RB ? `with upload + readback of the maps ${result.timing[B].with_readback.ms_per_tile} ms/tile` : 'forward only'));
+        await progress(`batch ${B}`, result);
+      }
+    } catch (e) {
+      if (gi === 0) throw e;
+      result.failed = { ...(result.failed || {}), [group[0]]: String((e && e.message) || e).split('\n')[0] };
+      log(`batch ${group[0]}: did not run, ${result.failed[group[0]]}`);
+      await progress(`batch ${group[0]} failed`, result);
+      break;
+    }
+  }
+} catch (e) {
+  result = { pass: false, name: NAME, browser: navigator.userAgent, done: result ? result.timing : null, error: String((e && e.stack) || e) };
+  log('Error: ' + result.error);
+}
+const devTag = String(result.device || 'gpu').replace(/[^a-z0-9]+/gi, '-');
+await fetch(`/out/result_${NAME ? NAME + '_' : ''}${devTag}_${result.act || (F16 ? 'f16' : 'f32')}.json`, { method: 'POST', body: JSON.stringify(result) }).catch(() => {});
+window.__BENCH_RESULT__ = result;
+window.__BENCH_DONE__ = true;
+</script>

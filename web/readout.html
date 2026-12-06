@@ -1,0 +1,111 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyCellViM: time per tile on this computer</title>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 28px auto; padding: 0 20px; max-width: 760px; color: #16161d; background: #fff; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 6px 0 14px; color: #5d6472; }
+  pre { white-space: pre-wrap; background: #f4f4f7; padding: 14px 16px; border-radius: 10px; font: 14px/1.55 ui-monospace, Menlo, Consolas, monospace; }
+  button { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 10px; border: 0; background: #5546e0; color: #fff; cursor: pointer; }
+  button[disabled] { opacity: .4; cursor: default; }
+  .bad { color: #c62839; }
+</style>
+<h1>TinyCellViM: time per tile on this computer</h1>
+<p>The network and the read-out of its maps on the GPU of this computer, on two PanNuke tiles in a batch of 16.
+Leave the window in front until the table is complete; nothing else should be running.</p>
+<pre id="log">Starting…</pre>
+<button id="copy" disabled>Copy the result</button>
+<script src="tcv_engine.global.min.js"></script>
+<script>
+const { initGPU, createTCVHover, createPost } = globalThis.TCV;
+const Q = new URLSearchParams(location.search);
+const B = Math.max(1, +(Q.get('b') || 16)), REPS = Math.max(3, +(Q.get('reps') || 12)), WARM = 3, N = 256 * 256;
+const lines = [];
+const log = (s) => { lines.push(s); document.getElementById('log').textContent = lines.join('\n'); console.log(s); };
+
+const arrived = {};
+window.TCV_FILE = (path, content) => { arrived[path] = content; };
+const file = (path) => new Promise((ok, no) => {
+  const el = document.createElement('script');
+  el.onload = () => { el.remove(); arrived[path] ? ok(arrived[path]) : no(new Error(path + '.js has no content')); delete arrived[path]; };
+  el.onerror = () => { el.remove(); no(new Error(`The file ${path}.js is missing`)); };
+  el.src = path + '.js';
+  document.head.append(el);
+});
+function bytesOf(base64) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(base64);
+  const t = atob(base64), u = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+  return u;
+}
+async function time(f) {
+  for (let w = 0; w < WARM; w++) await f();
+  const t = [];
+  for (let i = 0; i < REPS; i++) { const s = performance.now(); await f(); t.push(performance.now() - s); }
+  t.sort((a, c) => a - c);
+  return t[REPS >> 1] / B;
+}
+
+(async () => {
+  const result = { page: 'readout.html', batch: B, reps: REPS, name: Q.get('name') || '', ua: navigator.userAgent, cores: navigator.hardwareConcurrency, taken: new Date().toISOString() };
+  window.__READOUT__ = result;
+  try {
+    const gpu = await initGPU();
+    const info = gpu.adapter && gpu.adapter.info ? gpu.adapter.info : {};
+    result.gpu = gpu.name;
+    result.adapter = { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description };
+    const errors = [];
+    gpu.device.onuncapturederror = (e) => { errors.push(String(e.error && e.error.message).split('\n')[0]); };
+    log(`GPU: ${gpu.name}${info.description ? ' (' + info.description + ')' : ''}`);
+    log('Loading the model…');
+    const f = await file('models/he');
+    const bytes = bytesOf(f.weights);
+    const m = await createTCVHover(gpu, { batch: B, manifest: f.manifest, blob: new Float32Array(bytes.buffer, bytes.byteOffset, f.manifest.floats) });
+    const post = (f.manifest.config && f.manifest.config.post) || [0.5, 0.4, 10];
+    result.storage = m.precision.act; result.post = post;
+    const two = bytesOf((await file('examples/pannuke_tiles')).tiles), T = two.length / (N * 3);
+    const tiles = new Uint8Array(B * N * 3);
+    for (let i = 0; i < B; i++) tiles.set(two.subarray((i % T) * N * 3, (i % T + 1) * N * 3), i * N * 3);
+
+    const rc = await m.cells(tiles, B, { t0: 0, post });
+    result.nuclei = [...rc.count].slice(0, T); result.passes = rc.passes; result.settled = rc.settled !== false;
+    log(`Model ready (storage ${m.precision.act}); nuclei in the ${T} tiles: ${result.nuclei.join(', ')}${rc.settled === false ? '  THE WATERSHED DID NOT SETTLE' : ''}`);
+    log(`Timing, batch ${B}, median of ${REPS} batches (about a minute; longer on a small GPU)…`);
+    const ms = result.ms_per_tile = {};
+    ms.network = await time(() => m.forward(tiles, B, { t0: 0 }));
+    log(`  network only                     ${ms.network.toFixed(2)} ms per tile`);
+    ms.network_maps = await time(() => m.run(tiles, B, { t0: 0 }));
+    log(`  network + maps read back         ${ms.network_maps.toFixed(2)} ms per tile`);
+    ms.network_readout = await time(() => m.cells(tiles, B, { t0: 0, post }));
+    log(`  network + read-out on the GPU    ${ms.network_readout.toFixed(2)} ms per tile   (${Math.round(1000 / ms.network_readout)} tiles per second)`);
+
+    const maps = await m.run(tiles, B, { t0: 0 });
+    const buf = gpu.device.createBuffer({ size: maps.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC });
+    gpu.device.queue.writeBuffer(buf, 0, maps);
+    const alone = createPost(gpu, { maxBatch: B, numTypes: m.numTypes });
+    const r2 = await alone.run(buf, B, post, {});
+    result.nuclei_alone = [...r2.count].slice(0, T);
+    ms.readout = await time(() => alone.run(buf, B, post, {}));
+    log(`  read-out on the GPU alone        ${ms.readout.toFixed(2)} ms per tile`);
+    for (const k of Object.keys(ms)) ms[k] = +ms[k].toFixed(3);
+    if (errors.length) { result.errors = errors; log('GPU errors: ' + errors.slice(0, 3).join(' | ')); }
+    if (result.nuclei_alone.join() !== result.nuclei.join()) log(`  (the read-out alone finds ${result.nuclei_alone.join(', ')} nuclei)`);
+    result.done = true;
+    log('\nDone. Copy the result with the button below.');
+  } catch (e) {
+    result.error = String(e && e.message || e);
+    log('\nERROR: ' + result.error);
+    document.getElementById('log').classList.add('bad');
+  }
+  const text = lines.join('\n') + '\n\n' + JSON.stringify(result);
+  const b = document.getElementById('copy');
+  b.disabled = false;
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    b.textContent = 'Copied';
+  };
+})();
+</script>
